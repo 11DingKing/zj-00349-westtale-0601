@@ -26,6 +26,7 @@ import {
   CloseCircleOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
+import Tooltip from "antd/es/tooltip";
 import { adminApi } from "../../api/index.js";
 import { formatDate, formatNumber } from "../../utils/helpers.js";
 
@@ -151,17 +152,42 @@ function ChapterManage() {
 
   const columns = [
     {
-      title: "标题",
+      title: "标题与内容",
       dataIndex: "title",
-      key: "title",
+      key: "title_content",
+      width: 300,
+      fixed: "left",
+      ellipsis: true,
       render: (text, record) => (
-        <div>
-          <Text strong>{text}</Text>
-          <div>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={text} placement="topLeft">
+            <Text strong style={{ display: "block", marginBottom: 4 }}>
+              {text}
+            </Text>
+          </Tooltip>
+          <div style={{ marginBottom: 4 }}>
             <Tag color="blue" style={{ fontSize: 11 }}>
               {record.storyline_title}
             </Tag>
           </div>
+          {record.content && (
+            <Tooltip title={record.content} placement="bottomLeft">
+              <Text
+                type="secondary"
+                style={{
+                  fontSize: 12,
+                  display: "-webkit-box",
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
+                  lineHeight: 1.5,
+                  color: "#999",
+                }}
+              >
+                {record.content}
+              </Text>
+            </Tooltip>
+          )}
         </div>
       ),
     },
@@ -169,41 +195,47 @@ function ChapterManage() {
       title: "日期",
       dataIndex: "date",
       key: "date",
-      width: 120,
+      width: 130,
+      align: "center",
       render: (v) => formatDate(v),
     },
     {
       title: "浏览",
       dataIndex: "view_count",
       key: "view_count",
-      width: 80,
+      width: 90,
+      align: "center",
       render: (v) => formatNumber(v),
     },
     {
       title: "献花",
       dataIndex: "flower_count",
       key: "flower_count",
-      width: 80,
+      width: 90,
+      align: "center",
       render: (v) => formatNumber(v),
     },
     {
       title: "留言",
       dataIndex: "comment_count",
       key: "comment_count",
-      width: 80,
+      width: 90,
+      align: "center",
       render: (v) => formatNumber(v),
     },
     {
       title: "排序",
       dataIndex: "sort_order",
       key: "sort_order",
-      width: 70,
+      width: 80,
+      align: "center",
       render: (v) => v || 0,
     },
     {
       title: "发布",
       key: "status",
-      width: 80,
+      width: 90,
+      align: "center",
       render: (_, record) => (
         <Switch
           checked={record.status === "published"}
@@ -216,9 +248,11 @@ function ChapterManage() {
     {
       title: "操作",
       key: "actions",
-      width: 150,
+      width: 160,
+      fixed: "right",
+      align: "center",
       render: (_, record) => (
-        <Space>
+        <Space size={4}>
           <Button
             size="small"
             type="link"
@@ -265,6 +299,13 @@ function ChapterManage() {
         loading={loading}
         dataSource={data}
         columns={columns}
+        scroll={{ x: 1030 }}
+        pagination={{
+          pageSize: 10,
+          showSizeChanger: true,
+          showQuickJumper: true,
+          showTotal: (total) => `共 ${total} 个章节`,
+        }}
       />
 
       <Modal

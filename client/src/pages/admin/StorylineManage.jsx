@@ -21,6 +21,7 @@ import {
   CheckCircleOutlined,
   CloseCircleOutlined,
 } from "@ant-design/icons";
+import Tooltip from "antd/es/tooltip";
 import { adminApi } from "../../api/index.js";
 import { formatNumber } from "../../utils/helpers.js";
 
@@ -100,7 +101,8 @@ function StorylineManage() {
       title: "封面",
       dataIndex: "cover_image",
       key: "cover_image",
-      width: 80,
+      width: 90,
+      fixed: "left",
       render: (img) =>
         img ? (
           <Image
@@ -115,18 +117,35 @@ function StorylineManage() {
         ),
     },
     {
-      title: "标题",
+      title: "标题与描述",
       dataIndex: "title",
-      key: "title",
+      key: "title_desc",
+      width: 320,
+      ellipsis: true,
       render: (text, record) => (
-        <div>
-          <Text strong>{text}</Text>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={text} placement="topLeft">
+            <Text strong style={{ display: "block", marginBottom: 4 }}>
+              {text}
+            </Text>
+          </Tooltip>
           {record.description && (
-            <div>
-              <Text type="secondary" ellipsis style={{ fontSize: 12 }}>
+            <Tooltip title={record.description} placement="bottomLeft">
+              <Text
+                type="secondary"
+                style={{
+                  fontSize: 12,
+                  display: "-webkit-box",
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
+                  lineHeight: 1.5,
+                  color: "#999",
+                }}
+              >
                 {record.description}
               </Text>
-            </div>
+            </Tooltip>
           )}
         </div>
       ),
@@ -135,7 +154,8 @@ function StorylineManage() {
       title: "章节数",
       dataIndex: "chapter_count",
       key: "chapter_count",
-      width: 80,
+      width: 90,
+      align: "center",
       render: (v) => <Tag color="blue">{v || 0}</Tag>,
     },
     {
@@ -143,13 +163,15 @@ function StorylineManage() {
       dataIndex: "sort_order",
       key: "sort_order",
       width: 80,
+      align: "center",
       render: (v) => v || 0,
     },
     {
       title: "状态",
       dataIndex: "status",
       key: "status",
-      width: 100,
+      width: 110,
+      align: "center",
       render: (status) => {
         const map = {
           draft: {
@@ -175,9 +197,11 @@ function StorylineManage() {
     {
       title: "操作",
       key: "actions",
-      width: 150,
+      width: 160,
+      fixed: "right",
+      align: "center",
       render: (_, record) => (
-        <Space>
+        <Space size={4}>
           <Button
             size="small"
             type="link"
@@ -225,6 +249,13 @@ function StorylineManage() {
         loading={loading}
         dataSource={data}
         columns={columns}
+        scroll={{ x: 850 }}
+        pagination={{
+          pageSize: 10,
+          showSizeChanger: true,
+          showQuickJumper: true,
+          showTotal: (total) => `共 ${total} 条故事线`,
+        }}
       />
 
       <Modal

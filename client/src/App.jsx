@@ -4,6 +4,7 @@ import VisitorLayout from "./components/VisitorLayout.jsx";
 import AdminLayout from "./components/AdminLayout.jsx";
 
 import Home from "./pages/visitor/Home.jsx";
+import Storylines from "./pages/visitor/Storylines.jsx";
 import StorylineDetail from "./pages/visitor/StorylineDetail.jsx";
 import ChapterDetail from "./pages/visitor/ChapterDetail.jsx";
 import Artifacts from "./pages/visitor/Artifacts.jsx";
@@ -24,6 +25,7 @@ function App() {
     <Routes>
       <Route path="/" element={<VisitorLayout />}>
         <Route index element={<Home />} />
+        <Route path="storylines" element={<Storylines />} />
         <Route path="storyline/:id" element={<StorylineDetail />} />
         <Route path="chapter/:id" element={<ChapterDetail />} />
         <Route path="artifacts" element={<Artifacts />} />

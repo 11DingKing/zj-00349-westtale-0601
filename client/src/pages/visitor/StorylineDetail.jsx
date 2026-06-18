@@ -102,10 +102,10 @@ function StorylineDetail() {
           <Button
             type="text"
             icon={<LeftOutlined />}
-            onClick={() => navigate("/")}
+            onClick={() => navigate("/storylines")}
             style={{ color: "#fff", marginBottom: 16, padding: 0 }}
           >
-            返回首页
+            返回故事线列表
           </Button>
 
           <Row gutter={[32, 24]} align="middle">

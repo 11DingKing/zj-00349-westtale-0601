@@ -332,13 +332,29 @@ function Home() {
       </div>
 
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "60px 24px" }}>
-        <div style={{ textAlign: "center", marginBottom: 48 }}>
-          <Title level={2} style={{ marginBottom: 16 }}>
-            展陈故事线
-          </Title>
-          <Paragraph style={{ color: "#666", fontSize: 16 }}>
-            三条主线，带您走进那段波澜壮阔的革命岁月
-          </Paragraph>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 48,
+          }}
+        >
+          <div style={{ textAlign: "left" }}>
+            <Title level={2} style={{ marginBottom: 8 }}>
+              展陈故事线
+            </Title>
+            <Paragraph style={{ color: "#666", fontSize: 16, margin: 0 }}>
+              三条主线，带您走进那段波澜壮阔的革命岁月
+            </Paragraph>
+          </div>
+          <Button
+            type="link"
+            onClick={() => navigate("/storylines")}
+            style={{ fontSize: 14, color: "#c41e3a" }}
+          >
+            查看全部 <RightOutlined />
+          </Button>
         </div>
 
         <Row gutter={[24, 24]}>

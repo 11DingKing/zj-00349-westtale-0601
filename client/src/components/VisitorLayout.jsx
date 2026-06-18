@@ -22,9 +22,10 @@ function VisitorLayout() {
   useEffect(() => {
     const path = location.pathname;
     if (path === "/") setSelectedKey("home");
+    else if (path.startsWith("/storylines") || path.startsWith("/storyline/"))
+      setSelectedKey("storylines");
     else if (path.startsWith("/artifacts")) setSelectedKey("artifacts");
     else if (path.startsWith("/figures")) setSelectedKey("figures");
-    else if (path.startsWith("/storyline")) setSelectedKey("storylines");
   }, [location.pathname]);
 
   const menuItems = [
@@ -32,7 +33,7 @@ function VisitorLayout() {
     {
       key: "storylines",
       icon: <HistoryOutlined />,
-      label: <Link to="/">故事线</Link>,
+      label: <Link to="/storylines">故事线</Link>,
     },
     {
       key: "artifacts",
