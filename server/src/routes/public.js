@@ -5,6 +5,8 @@ import {
   errorResponse,
   parseJsonField,
   incrementViewCount,
+  getVisitorIdFromRequest,
+  recordFootprint,
 } from "../utils/helpers.js";
 
 const router = Router();
@@ -107,6 +109,11 @@ router.get("/chapters/:id", (req, res) => {
     }
 
     incrementViewCount("chapter", id);
+
+    const visitorId = getVisitorIdFromRequest(req);
+    if (visitorId) {
+      recordFootprint(visitorId, id);
+    }
 
     const artifacts = db
       .prepare(

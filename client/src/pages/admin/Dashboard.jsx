@@ -20,6 +20,11 @@ import {
   AppstoreOutlined,
   TeamOutlined,
   ClockCircleOutlined,
+  SearchOutlined,
+  StarOutlined,
+  FieldTimeOutlined,
+  ShareAltOutlined,
+  FireOutlined,
 } from "@ant-design/icons";
 import { adminApi } from "../../api/index.js";
 import { formatNumber } from "../../utils/helpers.js";
@@ -178,6 +183,101 @@ function Dashboard() {
     },
   ];
 
+  const hotKeywordColumns = [
+    {
+      title: "排名",
+      key: "rank",
+      width: 60,
+      render: (_, __, index) => (
+        <Text
+          strong
+          style={{
+            color: index < 3 ? "#c41e3a" : "#999",
+            fontSize: 16,
+          }}
+        >
+          {index + 1}
+        </Text>
+      ),
+    },
+    {
+      title: "搜索词",
+      dataIndex: "keyword",
+      key: "keyword",
+      render: (text) => <Text strong>{text}</Text>,
+    },
+    {
+      title: "搜索次数",
+      dataIndex: "count",
+      key: "count",
+      width: 100,
+      render: (v) => (
+        <Tag color={v >= 10 ? "red" : v >= 5 ? "orange" : "blue"}>
+          <FireOutlined /> {v}
+        </Tag>
+      ),
+      sorter: (a, b) => a.count - b.count,
+    },
+  ];
+
+  const favoriteChapterColumns = [
+    {
+      title: "章节",
+      dataIndex: "title",
+      key: "title",
+      render: (text, record) => (
+        <div>
+          <Text strong>{text}</Text>
+          <div>
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              {record.storyline_title}
+            </Text>
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: "收藏数",
+      dataIndex: "favorite_count",
+      key: "favorite_count",
+      width: 100,
+      render: (v) => (
+        <Tag color="gold">
+          <StarOutlined /> {v}
+        </Tag>
+      ),
+      sorter: (a, b) => a.favorite_count - b.favorite_count,
+    },
+  ];
+
+  const favoriteFigureColumns = [
+    {
+      title: "人物",
+      dataIndex: "name",
+      key: "name",
+      render: (text, record) => (
+        <Space>
+          <Text strong>{text}</Text>
+          <Tag color="green" style={{ fontSize: 11 }}>
+            {record.role}
+          </Tag>
+        </Space>
+      ),
+    },
+    {
+      title: "收藏数",
+      dataIndex: "favorite_count",
+      key: "favorite_count",
+      width: 100,
+      render: (v) => (
+        <Tag color="gold">
+          <StarOutlined /> {v}
+        </Tag>
+      ),
+      sorter: (a, b) => a.favorite_count - b.favorite_count,
+    },
+  ];
+
   if (loading) {
     return (
       <div style={{ display: "flex", justifyContent: "center", padding: 100 }}>
@@ -312,6 +412,71 @@ function Dashboard() {
         </Col>
       </Row>
 
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        <Col xs={12} sm={6}>
+          <Card style={{ borderRadius: 8 }} bodyStyle={{ padding: 20 }}>
+            <Statistic
+              title={
+                <span>
+                  <SearchOutlined
+                    style={{ color: "#c41e3a", marginRight: 4 }}
+                  />{" "}
+                  搜索次数
+                </span>
+              }
+              value={stats.overview.totalSearches || 0}
+              valueStyle={{ color: "#c41e3a" }}
+            />
+          </Card>
+        </Col>
+        <Col xs={12} sm={6}>
+          <Card style={{ borderRadius: 8 }} bodyStyle={{ padding: 20 }}>
+            <Statistic
+              title={
+                <span>
+                  <StarOutlined style={{ color: "#faad14", marginRight: 4 }} />{" "}
+                  总收藏
+                </span>
+              }
+              value={stats.overview.totalFavorites || 0}
+              valueStyle={{ color: "#faad14" }}
+            />
+          </Card>
+        </Col>
+        <Col xs={12} sm={6}>
+          <Card style={{ borderRadius: 8 }} bodyStyle={{ padding: 20 }}>
+            <Statistic
+              title={
+                <span>
+                  <FieldTimeOutlined
+                    style={{ color: "#1890ff", marginRight: 4 }}
+                  />{" "}
+                  浏览足迹
+                </span>
+              }
+              value={stats.overview.totalFootprints || 0}
+              valueStyle={{ color: "#1890ff" }}
+            />
+          </Card>
+        </Col>
+        <Col xs={12} sm={6}>
+          <Card style={{ borderRadius: 8 }} bodyStyle={{ padding: 20 }}>
+            <Statistic
+              title={
+                <span>
+                  <ShareAltOutlined
+                    style={{ color: "#52c41a", marginRight: 4 }}
+                  />{" "}
+                  人物关系
+                </span>
+              }
+              value={stats.overview.totalFigureRelations || 0}
+              valueStyle={{ color: "#52c41a" }}
+            />
+          </Card>
+        </Col>
+      </Row>
+
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={12}>
           <Card
@@ -385,6 +550,78 @@ function Dashboard() {
               size="small"
               pagination={false}
             />
+          </Card>
+        </Col>
+      </Row>
+
+      <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+        <Col xs={24} lg={8}>
+          <Card
+            style={{ borderRadius: 8 }}
+            title={
+              <Text strong>
+                <SearchOutlined style={{ color: "#c41e3a" }} /> 热门搜索词 TOP
+                20
+              </Text>
+            }
+          >
+            {stats.hotKeywords && stats.hotKeywords.length > 0 ? (
+              <Table
+                dataSource={stats.hotKeywords}
+                columns={hotKeywordColumns}
+                rowKey="keyword"
+                size="small"
+                pagination={false}
+              />
+            ) : (
+              <Text type="secondary">暂无搜索记录</Text>
+            )}
+          </Card>
+        </Col>
+        <Col xs={24} lg={8}>
+          <Card
+            style={{ borderRadius: 8 }}
+            title={
+              <Text strong>
+                <StarOutlined style={{ color: "#faad14" }} /> 章节收藏排行 TOP
+                10
+              </Text>
+            }
+          >
+            {stats.favoriteChapters && stats.favoriteChapters.length > 0 ? (
+              <Table
+                dataSource={stats.favoriteChapters}
+                columns={favoriteChapterColumns}
+                rowKey="id"
+                size="small"
+                pagination={false}
+              />
+            ) : (
+              <Text type="secondary">暂无收藏记录</Text>
+            )}
+          </Card>
+        </Col>
+        <Col xs={24} lg={8}>
+          <Card
+            style={{ borderRadius: 8 }}
+            title={
+              <Text strong>
+                <TeamOutlined style={{ color: "#52c41a" }} /> 人物收藏排行 TOP
+                10
+              </Text>
+            }
+          >
+            {stats.favoriteFigures && stats.favoriteFigures.length > 0 ? (
+              <Table
+                dataSource={stats.favoriteFigures}
+                columns={favoriteFigureColumns}
+                rowKey="id"
+                size="small"
+                pagination={false}
+              />
+            ) : (
+              <Text type="secondary">暂无收藏记录</Text>
+            )}
           </Card>
         </Col>
       </Row>

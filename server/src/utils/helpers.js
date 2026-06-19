@@ -62,3 +62,27 @@ export function incrementViewCount(targetType, targetId) {
     throw e;
   }
 }
+
+export function getVisitorIdFromRequest(req) {
+  return (
+    req.headers["x-visitor-id"] ||
+    req.query.visitorId ||
+    req.query.visitor_id ||
+    null
+  );
+}
+
+export function recordFootprint(visitorId, chapterId) {
+  if (!visitorId || !chapterId) return;
+  const db = getDb();
+  try {
+    db.prepare(
+      `INSERT INTO footprints (visitor_id, chapter_id, viewed_at)
+       VALUES (?, ?, CURRENT_TIMESTAMP)
+       ON CONFLICT(visitor_id, chapter_id)
+       DO UPDATE SET viewed_at = CURRENT_TIMESTAMP`,
+    ).run(visitorId, chapterId);
+  } catch (e) {
+    // 足迹记录失败不应阻断主流程
+  }
+}

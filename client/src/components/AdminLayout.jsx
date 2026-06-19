@@ -9,6 +9,7 @@ import {
   LogoutOutlined,
   HomeOutlined,
   BookOutlined,
+  ShareAltOutlined,
 } from "@ant-design/icons";
 import { Outlet, useNavigate, useLocation, Link } from "react-router-dom";
 
@@ -27,6 +28,7 @@ function AdminLayout() {
     if (path.includes("/admin/chapters")) return "chapters";
     if (path.includes("/admin/artifacts")) return "artifacts";
     if (path.includes("/admin/figures")) return "figures";
+    if (path.includes("/admin/figure-relations")) return "figure-relations";
     if (path.includes("/admin/comments")) return "comments";
     return "dashboard";
   };
@@ -61,6 +63,12 @@ function AdminLayout() {
       icon: <TeamOutlined />,
       label: "人物管理",
       onClick: () => navigate("/admin/figures"),
+    },
+    {
+      key: "figure-relations",
+      icon: <ShareAltOutlined />,
+      label: "人物关系管理",
+      onClick: () => navigate("/admin/figure-relations"),
     },
     {
       key: "comments",

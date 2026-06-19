@@ -19,6 +19,7 @@ db.exec(`
     title TEXT NOT NULL,
     description TEXT,
     cover_image TEXT,
+    tags TEXT,
     sort_order INTEGER DEFAULT 0,
     status TEXT DEFAULT 'published',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -33,6 +34,7 @@ db.exec(`
     content TEXT,
     images TEXT,
     video_url TEXT,
+    tags TEXT,
     sort_order INTEGER DEFAULT 0,
     status TEXT DEFAULT 'published',
     view_count INTEGER DEFAULT 0,
@@ -123,12 +125,59 @@ db.exec(`
     FOREIGN KEY (chapter_id) REFERENCES chapters(id) ON DELETE CASCADE
   );
 
+  CREATE TABLE IF NOT EXISTS figure_relations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    figure_id_a INTEGER NOT NULL,
+    figure_id_b INTEGER NOT NULL,
+    relation_type TEXT NOT NULL,
+    description TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(figure_id_a, figure_id_b),
+    FOREIGN KEY (figure_id_a) REFERENCES figures(id) ON DELETE CASCADE,
+    FOREIGN KEY (figure_id_b) REFERENCES figures(id) ON DELETE CASCADE
+  );
+
+  CREATE TABLE IF NOT EXISTS favorites (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    visitor_id TEXT NOT NULL,
+    target_type TEXT NOT NULL,
+    target_id INTEGER NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(visitor_id, target_type, target_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS search_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    visitor_id TEXT,
+    keyword TEXT NOT NULL,
+    search_type TEXT DEFAULT 'all',
+    result_count INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS footprints (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    visitor_id TEXT NOT NULL,
+    chapter_id INTEGER NOT NULL,
+    viewed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(visitor_id, chapter_id),
+    FOREIGN KEY (chapter_id) REFERENCES chapters(id) ON DELETE CASCADE
+  );
+
   CREATE INDEX IF NOT EXISTS idx_chapters_storyline ON chapters(storyline_id);
   CREATE INDEX IF NOT EXISTS idx_chapters_status ON chapters(status);
   CREATE INDEX IF NOT EXISTS idx_comments_chapter ON comments(chapter_id);
   CREATE INDEX IF NOT EXISTS idx_comments_status ON comments(status);
   CREATE INDEX IF NOT EXISTS idx_flowers_chapter ON flowers(chapter_id);
   CREATE INDEX IF NOT EXISTS idx_views_target ON views(target_type, target_id);
+  CREATE INDEX IF NOT EXISTS idx_figure_relations_a ON figure_relations(figure_id_a);
+  CREATE INDEX IF NOT EXISTS idx_figure_relations_b ON figure_relations(figure_id_b);
+  CREATE INDEX IF NOT EXISTS idx_favorites_visitor ON favorites(visitor_id);
+  CREATE INDEX IF NOT EXISTS idx_favorites_target ON favorites(target_type, target_id);
+  CREATE INDEX IF NOT EXISTS idx_search_logs_keyword ON search_logs(keyword);
+  CREATE INDEX IF NOT EXISTS idx_search_logs_created ON search_logs(created_at);
+  CREATE INDEX IF NOT EXISTS idx_footprints_visitor ON footprints(visitor_id);
+  CREATE INDEX IF NOT EXISTS idx_footprints_chapter ON footprints(chapter_id);
 `);
 
 console.log("数据库表创建完成，开始插入种子数据...");
@@ -139,8 +188,8 @@ const insertStoryline = db.prepare(`
 `);
 
 const insertChapter = db.prepare(`
-  INSERT INTO chapters (storyline_id, title, date, content, images, video_url, sort_order, status, view_count, flower_count, comment_count)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  INSERT INTO chapters (storyline_id, title, date, content, images, video_url, tags, sort_order, status, view_count, flower_count, comment_count)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `);
 
 const insertArtifact = db.prepare(`
@@ -495,6 +544,28 @@ const chapters = [
   },
 ];
 
+const chapterTagMap = {
+  "西渡黄河，踏上西征路": "西渡黄河,战役,开端",
+  "一条山战斗，初战告捷": "一条山,战役,初战",
+  "古浪血战，九军受挫": "古浪,血战,红九军",
+  "永昌山丹，建立根据地": "根据地建设,永昌,山丹",
+  "高台悲歌，五军殉难": "高台,血战,红五军,董振堂",
+  "倪家营子苦战，绝境坚守": "倪家营子,坚守,突围",
+  "石窝分兵，悲壮落幕": "石窝,分兵,祁连山",
+  永恒的丰碑: "总结,精神,丰碑",
+  "徐向前：西路军总指挥": "人物,总指挥,元帅",
+  "陈昌浩：西路军政治委员": "人物,政委",
+  "董振堂：红五军军长": "人物,军长,烈士,高台",
+  "孙玉清：红九军军长": "人物,军长,烈士",
+  "李先念：红三十军政治委员": "人物,政委,左支队",
+  "杨克明：红五军政治部主任": "人物,主任,烈士,高台",
+  "王树声：西路军副总指挥": "人物,副总指挥,大将",
+  "西路军女战士：巾帼英雄": "人物,女战士,巾帼",
+};
+chapters.forEach((c) => {
+  if (!c.tags) c.tags = chapterTagMap[c.title] || "";
+});
+
 const chapterIds = [];
 chapters.forEach((c) => {
   const result = insertChapter.run(
@@ -504,6 +575,7 @@ chapters.forEach((c) => {
     c.content,
     c.images,
     c.video_url,
+    c.tags || "",
     c.sort_order,
     c.status,
     c.view_count,
@@ -823,6 +895,37 @@ chapterFigureRelations.forEach((rel) => {
   });
 });
 console.log("插入章节-人物关联");
+
+const insertFigureRelation = db.prepare(`
+  INSERT OR IGNORE INTO figure_relations (figure_id_a, figure_id_b, relation_type, description)
+  VALUES (?, ?, ?, ?)
+`);
+
+const figureRelations = [
+  [0, 1, "上下级", "西路军总指挥与政治委员，共同指挥西路军作战"],
+  [0, 5, "上下级", "西路军总指挥与副总指挥"],
+  [0, 10, "上下级", "西路军总指挥与参谋长"],
+  [0, 4, "同部队", "同属红四方面军"],
+  [1, 4, "战友", "红四方面军主要领导"],
+  [2, 6, "同部队", "同属红五军，军长与政治部主任，同在高台战斗中牺牲"],
+  [2, 9, "同部队", "同属红五军，军长与政治委员"],
+  [3, 8, "同部队", "同属红九军，军长与政治委员"],
+  [3, 11, "同部队", "同属红九军"],
+  [8, 11, "同部队", "同属红九军"],
+  [4, 7, "同部队", "同属红三十军，政治委员与军长"],
+  [4, 5, "战友", "西路军领导成员"],
+  [4, 9, "战友", "左支队共同到达新疆"],
+  [4, 10, "战友", "左支队共同到达新疆"],
+  [9, 10, "战友", "左支队成员，后同在新疆被错杀"],
+];
+
+figureRelations.forEach(([aIdx, bIdx, type, desc]) => {
+  const idA = figureIds[aIdx];
+  const idB = figureIds[bIdx];
+  const [a, b] = idA <= idB ? [idA, idB] : [idB, idA];
+  insertFigureRelation.run(a, b, type, desc);
+});
+console.log(`插入 ${figureRelations.length} 条人物关系`);
 
 const comments = [
   {

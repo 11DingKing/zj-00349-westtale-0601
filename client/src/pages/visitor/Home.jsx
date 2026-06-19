@@ -17,6 +17,9 @@ import {
   TeamOutlined,
   HistoryOutlined,
   RightOutlined,
+  SearchOutlined,
+  HeartOutlined,
+  FieldTimeOutlined,
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { publicApi } from "../../api/index.js";
@@ -450,6 +453,105 @@ function Home() {
                 hoverable
                 style={{ textAlign: "center", borderRadius: 16 }}
                 bodyStyle={{ padding: "32px 24px" }}
+                onClick={() => navigate("/search")}
+              >
+                <div
+                  style={{
+                    width: 64,
+                    height: 64,
+                    margin: "0 auto 16px",
+                    borderRadius: "50%",
+                    background:
+                      "linear-gradient(135deg, #c41e3a 0%, #8b0000 100%)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#fff",
+                    fontSize: 28,
+                  }}
+                >
+                  <SearchOutlined />
+                </div>
+                <Title level={4} style={{ marginBottom: 8 }}>
+                  检索中心
+                </Title>
+                <Paragraph style={{ color: "#999", fontSize: 13, margin: 0 }}>
+                  按关键词/主题/时段检索
+                </Paragraph>
+              </Card>
+            </Col>
+
+            <Col xs={24} sm={12} md={6}>
+              <Card
+                hoverable
+                style={{ textAlign: "center", borderRadius: 16 }}
+                bodyStyle={{ padding: "32px 24px" }}
+                onClick={() => navigate("/favorites")}
+              >
+                <div
+                  style={{
+                    width: 64,
+                    height: 64,
+                    margin: "0 auto 16px",
+                    borderRadius: "50%",
+                    background:
+                      "linear-gradient(135deg, #eb2f96 0%, #c41e3a 100%)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#fff",
+                    fontSize: 28,
+                  }}
+                >
+                  <HeartOutlined />
+                </div>
+                <Title level={4} style={{ marginBottom: 8 }}>
+                  我的收藏
+                </Title>
+                <Paragraph style={{ color: "#999", fontSize: 13, margin: 0 }}>
+                  收藏感兴趣的章节与人物
+                </Paragraph>
+              </Card>
+            </Col>
+
+            <Col xs={24} sm={12} md={6}>
+              <Card
+                hoverable
+                style={{ textAlign: "center", borderRadius: 16 }}
+                bodyStyle={{ padding: "32px 24px" }}
+                onClick={() => navigate("/footprint")}
+              >
+                <div
+                  style={{
+                    width: 64,
+                    height: 64,
+                    margin: "0 auto 16px",
+                    borderRadius: "50%",
+                    background:
+                      "linear-gradient(135deg, #1890ff 0%, #0050b3 100%)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#fff",
+                    fontSize: 28,
+                  }}
+                >
+                  <FieldTimeOutlined />
+                </div>
+                <Title level={4} style={{ marginBottom: 8 }}>
+                  浏览足迹
+                </Title>
+                <Paragraph style={{ color: "#999", fontSize: 13, margin: 0 }}>
+                  回顾足迹，继续探索
+                </Paragraph>
+              </Card>
+            </Col>
+
+            <Col xs={24} sm={12} md={6}>
+              <Card
+                hoverable
+                style={{ textAlign: "center", borderRadius: 16 }}
+                bodyStyle={{ padding: "32px 24px" }}
                 onClick={() => navigate("/artifacts")}
               >
                 <div
@@ -474,111 +576,6 @@ function Home() {
                 </Title>
                 <Paragraph style={{ color: "#999", fontSize: 13, margin: 0 }}>
                   感受历史的温度
-                </Paragraph>
-              </Card>
-            </Col>
-
-            <Col xs={24} sm={12} md={6}>
-              <Card
-                hoverable
-                style={{ textAlign: "center", borderRadius: 16 }}
-                bodyStyle={{ padding: "32px 24px" }}
-                onClick={() => navigate("/figures")}
-              >
-                <div
-                  style={{
-                    width: 64,
-                    height: 64,
-                    margin: "0 auto 16px",
-                    borderRadius: "50%",
-                    background:
-                      "linear-gradient(135deg, #52c41a 0%, #389e0d 100%)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "#fff",
-                    fontSize: 28,
-                  }}
-                >
-                  <TeamOutlined />
-                </div>
-                <Title level={4} style={{ marginBottom: 8 }}>
-                  英雄人物
-                </Title>
-                <Paragraph style={{ color: "#999", fontSize: 13, margin: 0 }}>
-                  铭记不朽的功勋
-                </Paragraph>
-              </Card>
-            </Col>
-
-            <Col xs={24} sm={12} md={6}>
-              <Card
-                hoverable
-                style={{ textAlign: "center", borderRadius: 16 }}
-                bodyStyle={{ padding: "32px 24px" }}
-                onClick={() =>
-                  storylines.length > 0 &&
-                  navigate(`/storyline/${storylines[1].id}`)
-                }
-              >
-                <div
-                  style={{
-                    width: 64,
-                    height: 64,
-                    margin: "0 auto 16px",
-                    borderRadius: "50%",
-                    background:
-                      "linear-gradient(135deg, #c41e3a 0%, #8b0000 100%)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "#fff",
-                    fontSize: 28,
-                  }}
-                >
-                  <HistoryOutlined />
-                </div>
-                <Title level={4} style={{ marginBottom: 8 }}>
-                  铁血英魂
-                </Title>
-                <Paragraph style={{ color: "#999", fontSize: 13, margin: 0 }}>
-                  西路军人物志
-                </Paragraph>
-              </Card>
-            </Col>
-
-            <Col xs={24} sm={12} md={6}>
-              <Card
-                hoverable
-                style={{ textAlign: "center", borderRadius: 16 }}
-                bodyStyle={{ padding: "32px 24px" }}
-                onClick={() =>
-                  storylines.length > 0 &&
-                  navigate(`/storyline/${storylines[2].id}`)
-                }
-              >
-                <div
-                  style={{
-                    width: 64,
-                    height: 64,
-                    margin: "0 auto 16px",
-                    borderRadius: "50%",
-                    background:
-                      "linear-gradient(135deg, #722ed1 0%, #531dab 100%)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "#fff",
-                    fontSize: 28,
-                  }}
-                >
-                  <AppstoreOutlined />
-                </div>
-                <Title level={4} style={{ marginBottom: 8 }}>
-                  文物史料
-                </Title>
-                <Paragraph style={{ color: "#999", fontSize: 13, margin: 0 }}>
-                  永恒的历史记忆
                 </Paragraph>
               </Card>
             </Col>

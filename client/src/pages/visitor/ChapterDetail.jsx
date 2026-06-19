@@ -26,6 +26,7 @@ import {
   RightOutlined,
   EyeOutlined,
   HeartOutlined,
+  HeartFilled,
   CommentOutlined,
   LikeOutlined,
   CheckCircleOutlined,
@@ -36,9 +37,11 @@ import {
   SendOutlined,
   TeamOutlined,
   AppstoreOutlined,
+  StarOutlined,
+  StarFilled,
 } from "@ant-design/icons";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { publicApi } from "../../api/index.js";
+import { publicApi, personalApi } from "../../api/index.js";
 import {
   formatDate,
   formatDateTime,
@@ -66,10 +69,12 @@ function ChapterDetail() {
   const [submittingFlower, setSubmittingFlower] = useState(false);
   const [watched, setWatched] = useState(false);
   const [localFlowerCount, setLocalFlowerCount] = useState(0);
+  const [favorited, setFavorited] = useState(false);
   const contentRef = useRef(null);
 
   useEffect(() => {
     loadData();
+    loadFavoriteStatus();
   }, [id]);
 
   useEffect(() => {
@@ -82,6 +87,7 @@ function ChapterDetail() {
   const loadData = async () => {
     try {
       setLoading(true);
+      getVisitorId();
       const chapterData = await publicApi.getChapter(id);
       setChapter(chapterData);
       setWatched(isChapterWatched(chapterData.id));
@@ -96,6 +102,41 @@ function ChapterDetail() {
       message.error(err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadFavoriteStatus = async () => {
+    try {
+      const visitorId = getVisitorId();
+      const data = await personalApi.checkFavorite(visitorId, "chapter", id);
+      setFavorited(data.favorited);
+    } catch (err) {
+      // 静默失败
+    }
+  };
+
+  const toggleFavorite = async () => {
+    try {
+      const visitorId = getVisitorId();
+      if (favorited) {
+        await personalApi.removeFavorite({
+          visitorId,
+          targetType: "chapter",
+          targetId: parseInt(id),
+        });
+        setFavorited(false);
+        message.success("已取消收藏");
+      } else {
+        await personalApi.addFavorite({
+          visitorId,
+          targetType: "chapter",
+          targetId: parseInt(id),
+        });
+        setFavorited(true);
+        message.success("收藏成功");
+      }
+    } catch (err) {
+      message.error(err.message);
     }
   };
 
@@ -389,6 +430,20 @@ function ChapterDetail() {
                 }}
               >
                 献花致敬 ({formatNumber(localFlowerCount)})
+              </Button>
+              <Button
+                size="large"
+                icon={favorited ? <StarFilled /> : <StarOutlined />}
+                onClick={toggleFavorite}
+                style={{
+                  height: 48,
+                  padding: "0 32px",
+                  borderRadius: 24,
+                  borderColor: favorited ? "#faad14" : "#d9d9d9",
+                  color: favorited ? "#faad14" : undefined,
+                }}
+              >
+                {favorited ? "已收藏" : "收藏章节"}
               </Button>
             </Space>
 

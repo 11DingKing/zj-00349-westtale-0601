@@ -7,6 +7,7 @@ import { getDb } from "./db/index.js";
 import publicRoutes from "./routes/public.js";
 import contentRoutes from "./routes/content.js";
 import interactionRoutes from "./routes/interaction.js";
+import personalRoutes from "./routes/personal.js";
 import adminRoutes from "./routes/admin.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -24,6 +25,7 @@ getDb();
 app.use("/api", publicRoutes);
 app.use("/api", contentRoutes);
 app.use("/api", interactionRoutes);
+app.use("/api", personalRoutes);
 app.use("/api/admin", adminRoutes);
 
 app.get("/api/health", (req, res) => {

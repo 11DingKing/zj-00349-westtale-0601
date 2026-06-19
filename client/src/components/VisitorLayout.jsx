@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Layout, Menu, Button, Drawer, Dropdown, Space } from "antd";
+import { Layout, Menu, Button, Drawer, Dropdown, Space, Input } from "antd";
 import { Outlet, useNavigate, useLocation, Link } from "react-router-dom";
 import {
   HomeOutlined,
@@ -9,9 +9,13 @@ import {
   MenuOutlined,
   UserOutlined,
   DashboardOutlined,
+  SearchOutlined,
+  HeartOutlined,
+  FieldTimeOutlined,
 } from "@ant-design/icons";
 
 const { Header, Content, Footer } = Layout;
+const { Search } = Input;
 
 function VisitorLayout() {
   const navigate = useNavigate();
@@ -26,7 +30,18 @@ function VisitorLayout() {
       setSelectedKey("storylines");
     else if (path.startsWith("/artifacts")) setSelectedKey("artifacts");
     else if (path.startsWith("/figures")) setSelectedKey("figures");
+    else if (path.startsWith("/search")) setSelectedKey("search");
+    else setSelectedKey("");
   }, [location.pathname]);
+
+  const handleSearch = (value) => {
+    const kw = value.trim();
+    if (kw) {
+      navigate(`/search?keyword=${encodeURIComponent(kw)}`);
+    } else {
+      navigate("/search");
+    }
+  };
 
   const menuItems = [
     { key: "home", icon: <HomeOutlined />, label: <Link to="/">首页</Link> },
@@ -48,6 +63,25 @@ function VisitorLayout() {
   ];
 
   const userMenuItems = [
+    {
+      key: "search",
+      icon: <SearchOutlined />,
+      label: "检索中心",
+      onClick: () => navigate("/search"),
+    },
+    {
+      key: "favorites",
+      icon: <HeartOutlined />,
+      label: "我的收藏",
+      onClick: () => navigate("/favorites"),
+    },
+    {
+      key: "footprint",
+      icon: <FieldTimeOutlined />,
+      label: "浏览足迹",
+      onClick: () => navigate("/footprint"),
+    },
+    { type: "divider" },
     {
       key: "admin",
       icon: <DashboardOutlined />,
@@ -120,6 +154,15 @@ function VisitorLayout() {
                 background: "transparent",
                 minWidth: 400,
               }}
+            />
+
+            <Search
+              placeholder="检索故事/人物..."
+              allowClear
+              size="middle"
+              onSearch={handleSearch}
+              style={{ width: 180 }}
+              enterButton={<SearchOutlined />}
             />
 
             <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">

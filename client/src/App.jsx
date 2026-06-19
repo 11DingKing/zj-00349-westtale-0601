@@ -12,6 +12,9 @@ import ArtifactDetail from "./pages/visitor/ArtifactDetail.jsx";
 import Figures from "./pages/visitor/Figures.jsx";
 import FigureDetail from "./pages/visitor/FigureDetail.jsx";
 import FigureStoryline from "./pages/visitor/FigureStoryline.jsx";
+import SearchPage from "./pages/visitor/Search.jsx";
+import Favorites from "./pages/visitor/Favorites.jsx";
+import Footprint from "./pages/visitor/Footprint.jsx";
 
 import Dashboard from "./pages/admin/Dashboard.jsx";
 import StorylineManage from "./pages/admin/StorylineManage.jsx";
@@ -19,6 +22,7 @@ import ChapterManage from "./pages/admin/ChapterManage.jsx";
 import ArtifactManage from "./pages/admin/ArtifactManage.jsx";
 import FigureManage from "./pages/admin/FigureManage.jsx";
 import CommentManage from "./pages/admin/CommentManage.jsx";
+import FigureRelationManage from "./pages/admin/FigureRelationManage.jsx";
 
 function App() {
   return (
@@ -33,6 +37,9 @@ function App() {
         <Route path="figures" element={<Figures />} />
         <Route path="figure/:id" element={<FigureDetail />} />
         <Route path="figure/:id/storyline" element={<FigureStoryline />} />
+        <Route path="search" element={<SearchPage />} />
+        <Route path="favorites" element={<Favorites />} />
+        <Route path="footprint" element={<Footprint />} />
       </Route>
 
       <Route path="/admin" element={<AdminLayout />}>
@@ -41,6 +48,7 @@ function App() {
         <Route path="chapters" element={<ChapterManage />} />
         <Route path="artifacts" element={<ArtifactManage />} />
         <Route path="figures" element={<FigureManage />} />
+        <Route path="figure-relations" element={<FigureRelationManage />} />
         <Route path="comments" element={<CommentManage />} />
       </Route>
 

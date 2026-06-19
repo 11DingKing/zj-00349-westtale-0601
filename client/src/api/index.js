@@ -61,6 +61,31 @@ export const publicApi = {
     api.post(`/chapters/${chapterId}/mark-watched`, { visitorId }),
 };
 
+export const personalApi = {
+  // 检索
+  search: (params) => api.get("/search", { params }),
+  getThemes: () => api.get("/search/themes"),
+
+  // 收藏
+  getFavorites: (visitorId, targetType) =>
+    api.get("/favorites", { params: { visitorId, targetType } }),
+  addFavorite: (data) => api.post("/favorites", data),
+  removeFavorite: (data) => api.post("/favorites/remove", data),
+  checkFavorite: (visitorId, targetType, targetId) =>
+    api.get("/favorites/check", {
+      params: { visitorId, targetType, targetId },
+    }),
+
+  // 浏览足迹
+  getFootprints: (visitorId) =>
+    api.get("/footprints", { params: { visitorId } }),
+  getLastFootprint: (visitorId) =>
+    api.get("/footprints/last", { params: { visitorId } }),
+
+  // 人物关系网
+  getFigureRelations: (figureId) => api.get(`/figures/${figureId}/relations`),
+};
+
 export const adminApi = {
   getStats: () => api.get("/admin/stats"),
 
@@ -91,6 +116,13 @@ export const adminApi = {
   createFigure: (data) => api.post("/admin/figures", data),
   updateFigure: (id, data) => api.put(`/admin/figures/${id}`, data),
   deleteFigure: (id) => api.delete(`/admin/figures/${id}`),
+
+  // 人物关系管理
+  getFigureRelations: () => api.get("/admin/figure-relations"),
+  createFigureRelation: (data) => api.post("/admin/figure-relations", data),
+  updateFigureRelation: (id, data) =>
+    api.put(`/admin/figure-relations/${id}`, data),
+  deleteFigureRelation: (id) => api.delete(`/admin/figure-relations/${id}`),
 };
 
 export default api;
