@@ -101,11 +101,35 @@ export const adminApi = {
   updateChapterStatus: (id, status) =>
     api.patch(`/admin/chapters/${id}/status`, { status }),
   deleteChapter: (id) => api.delete(`/admin/chapters/${id}`),
+  scheduleChapter: (id, data) =>
+    api.patch(`/admin/chapters/${id}/schedule`, data),
+  listChapterVersions: (id) => api.get(`/admin/chapters/${id}/versions`),
+  getChapterVersion: (id, versionId) =>
+    api.get(`/admin/chapters/${id}/versions/${versionId}`),
+  rollbackChapterVersion: (id, versionId) =>
+    api.post(`/admin/chapters/${id}/versions/${versionId}/rollback`),
+  deleteChapterVersion: (id, versionId) =>
+    api.delete(`/admin/chapters/${id}/versions/${versionId}`),
 
   getComments: (params) => api.get("/admin/comments", { params }),
   approveComment: (id) => api.patch(`/admin/comments/${id}/approve`),
   rejectComment: (id) => api.patch(`/admin/comments/${id}/reject`),
   deleteComment: (id) => api.delete(`/admin/comments/${id}`),
+  batchComments: (data) => api.post("/admin/comments/batch", data),
+
+  getSensitiveWords: () => api.get("/admin/sensitive-words"),
+  createSensitiveWord: (data) => api.post("/admin/sensitive-words", data),
+  updateSensitiveWord: (id, data) =>
+    api.put(`/admin/sensitive-words/${id}`, data),
+  deleteSensitiveWord: (id) => api.delete(`/admin/sensitive-words/${id}`),
+
+  uploadImage: (file) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api.post("/admin/upload", form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
 
   getArtifacts: () => api.get("/admin/artifacts"),
   createArtifact: (data) => api.post("/admin/artifacts", data),

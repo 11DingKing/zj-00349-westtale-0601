@@ -4,6 +4,8 @@ import {
   jsonResponse,
   errorResponse,
   generateVisitorId,
+  getAllSensitiveWords,
+  findSensitiveWords,
 } from "../utils/helpers.js";
 
 const router = Router();
@@ -66,13 +68,17 @@ router.post("/chapters/:id/comments", (req, res) => {
       return errorResponse(res, "章节不存在或未发布", 404);
     }
 
+    const words = getAllSensitiveWords();
+    const hits = findSensitiveWords(content, words);
+    const flagged = hits.length > 0 ? 1 : 0;
+
     db.exec("BEGIN TRANSACTION");
 
     const stmt = db.prepare(`
-      INSERT INTO comments (chapter_id, visitor_name, content, status, created_at)
-      VALUES (?, ?, ?, 'pending', CURRENT_TIMESTAMP)
+      INSERT INTO comments (chapter_id, visitor_name, content, status, sensitive_hits, flagged, created_at)
+      VALUES (?, ?, ?, 'pending', ?, ?, CURRENT_TIMESTAMP)
     `);
-    stmt.run(id, visitorName, content);
+    stmt.run(id, visitorName, content, JSON.stringify(hits), flagged);
 
     db.prepare(
       "UPDATE chapters SET comment_count = comment_count + 1 WHERE id = ?",
@@ -83,8 +89,12 @@ router.post("/chapters/:id/comments", (req, res) => {
     jsonResponse(
       res,
       {
-        message: "留言提交成功，等待审核",
+        message: hits.length
+          ? "留言已提交，因命中敏感词需人工复核"
+          : "留言提交成功，等待审核",
         success: true,
+        flagged: !!flagged,
+        sensitiveHits: hits,
       },
       201,
     );

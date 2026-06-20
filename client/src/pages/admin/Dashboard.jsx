@@ -25,9 +25,10 @@ import {
   FieldTimeOutlined,
   ShareAltOutlined,
   FireOutlined,
+  EditOutlined,
 } from "@ant-design/icons";
 import { adminApi } from "../../api/index.js";
-import { formatNumber } from "../../utils/helpers.js";
+import { formatNumber, formatDateTime } from "../../utils/helpers.js";
 
 const { Title, Text } = Typography;
 
@@ -408,6 +409,16 @@ function Dashboard() {
                 条留言待审核
               </Tag>
             )}
+            {stats.pendingBacklog && stats.pendingBacklog.count > 0 && (
+              <Tooltip
+                title={`最早一条待审留言已积压 ${stats.pendingBacklog.oldestDays} 天`}
+              >
+                <Tag color="red" style={{ marginTop: 8 }}>
+                  <ClockCircleOutlined /> 积压 {stats.pendingBacklog.count} 条 ·
+                  最久 {stats.pendingBacklog.oldestDays} 天
+                </Tag>
+              </Tooltip>
+            )}
           </Card>
         </Col>
       </Row>
@@ -473,6 +484,62 @@ function Dashboard() {
               value={stats.overview.totalFigureRelations || 0}
               valueStyle={{ color: "#52c41a" }}
             />
+          </Card>
+        </Col>
+      </Row>
+
+      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+        <Col span={24}>
+          <Card
+            style={{ borderRadius: 8 }}
+            title={
+              <Text strong>
+                <EditOutlined style={{ color: "#722ed1" }} /> 章节编辑活跃度 TOP
+                10
+              </Text>
+            }
+          >
+            {stats.chapterEditStats && stats.chapterEditStats.length > 0 ? (
+              <Table
+                dataSource={stats.chapterEditStats}
+                rowKey="id"
+                size="small"
+                pagination={false}
+                columns={[
+                  {
+                    title: "章节标题",
+                    dataIndex: "title",
+                    key: "title",
+                    render: (text) => <Text strong>{text}</Text>,
+                  },
+                  {
+                    title: "编辑次数",
+                    dataIndex: "edit_count",
+                    key: "edit_count",
+                    width: 120,
+                    render: (v) => (
+                      <Tag color={v > 0 ? "purple" : "default"}>
+                        <EditOutlined /> {v || 0}
+                      </Tag>
+                    ),
+                    sorter: (a, b) => (a.edit_count || 0) - (b.edit_count || 0),
+                  },
+                  {
+                    title: "最近更新",
+                    dataIndex: "updated_at",
+                    key: "updated_at",
+                    width: 180,
+                    render: (v) => (
+                      <Text type="secondary" style={{ fontSize: 12 }}>
+                        {formatDateTime(v)}
+                      </Text>
+                    ),
+                  },
+                ]}
+              />
+            ) : (
+              <Text type="secondary">暂无编辑记录</Text>
+            )}
           </Card>
         </Col>
       </Row>

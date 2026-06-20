@@ -1,13 +1,40 @@
 import { Router } from "express";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+import { fileURLToPath } from "url";
 import { getDb } from "../db/index.js";
 import {
   jsonResponse,
   errorResponse,
   parseJsonField,
+  sanitizeHtml,
+  createChapterVersion,
 } from "../utils/helpers.js";
 
 const router = Router();
 const db = getDb();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const uploadsDir = path.join(__dirname, "../../data/uploads");
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, uploadsDir),
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname) || "";
+      cb(null, `${Date.now()}_${Math.random().toString(36).slice(2, 8)}${ext}`);
+    },
+  }),
+  limits: { fileSize: 8 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (/^image\//.test(file.mimetype)) cb(null, true);
+    else cb(new Error("仅支持图片文件"));
+  },
+});
 
 router.get("/stats", (req, res) => {
   try {
@@ -162,6 +189,39 @@ router.get("/stats", (req, res) => {
       )
       .all();
 
+    const chapterEditStats = db
+      .prepare(
+        `
+      SELECT id, title, edit_count, updated_at
+      FROM chapters
+      ORDER BY edit_count DESC, updated_at DESC
+      LIMIT 10
+    `,
+      )
+      .all();
+
+    const totalChapterEdits = db
+      .prepare("SELECT COALESCE(SUM(edit_count),0) as c FROM chapters")
+      .get().c;
+
+    const oldestPending = db
+      .prepare(
+        "SELECT created_at FROM comments WHERE status='pending' ORDER BY created_at ASC LIMIT 1",
+      )
+      .get();
+    let oldestPendingDays = 0;
+    if (oldestPending && oldestPending.created_at) {
+      const ts = new Date(
+        oldestPending.created_at.replace(" ", "T") + "Z",
+      ).getTime();
+      if (!isNaN(ts)) {
+        oldestPendingDays = Math.max(
+          0,
+          Math.floor((Date.now() - ts) / 86400000),
+        );
+      }
+    }
+
     jsonResponse(res, {
       overview: {
         totalStorylines,
@@ -178,6 +238,7 @@ router.get("/stats", (req, res) => {
         totalFootprints,
         totalSearches,
         totalFigureRelations,
+        totalChapterEdits,
       },
       topChapters,
       topArtifacts,
@@ -187,6 +248,11 @@ router.get("/stats", (req, res) => {
       hotKeywords,
       favoriteChapters,
       favoriteFigures,
+      chapterEditStats,
+      pendingBacklog: {
+        count: pendingComments,
+        oldestDays: oldestPendingDays,
+      },
     });
   } catch (err) {
     errorResponse(res, err.message);
@@ -389,8 +455,11 @@ router.post("/chapters", (req, res) => {
       videoUrl,
       sortOrder,
       status,
+      publishAt,
+      unpublishAt,
       artifacts = [],
       figures = [],
+      editorNote = "",
     } = req.body;
 
     if (!storylineId || !title || !date) {
@@ -407,18 +476,20 @@ router.post("/chapters", (req, res) => {
     db.exec("BEGIN TRANSACTION");
 
     const stmt = db.prepare(`
-      INSERT INTO chapters (storyline_id, title, date, content, images, video_url, sort_order, status, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+      INSERT INTO chapters (storyline_id, title, date, content, images, video_url, sort_order, status, publish_at, unpublish_at, edit_count, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP)
     `);
     const result = stmt.run(
       storylineId,
       title,
       date,
-      content || "",
+      sanitizeHtml(content || ""),
       JSON.stringify(images || []),
       videoUrl || "",
       sortOrder || 0,
       status || "draft",
+      publishAt || null,
+      unpublishAt || null,
     );
 
     const chapterId = result.lastInsertRowid;
@@ -432,6 +503,8 @@ router.post("/chapters", (req, res) => {
       "INSERT OR IGNORE INTO chapter_figures (chapter_id, figure_id) VALUES (?, ?)",
     );
     figures.forEach((figId) => insertFigStmt.run(chapterId, figId));
+
+    createChapterVersion(chapterId, editorNote || "初始版本");
 
     db.exec("COMMIT");
 
@@ -454,8 +527,11 @@ router.put("/chapters/:id", (req, res) => {
       videoUrl,
       sortOrder,
       status,
+      publishAt,
+      unpublishAt,
       artifacts = [],
       figures = [],
+      editorNote = "",
     } = req.body;
 
     const chapter = db.prepare("SELECT id FROM chapters WHERE id = ?").get(id);
@@ -468,18 +544,21 @@ router.put("/chapters/:id", (req, res) => {
     const stmt = db.prepare(`
       UPDATE chapters SET 
         storyline_id = ?, title = ?, date = ?, content = ?, images = ?, video_url = ?,
-        sort_order = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+        sort_order = ?, status = ?, publish_at = ?, unpublish_at = ?,
+        edit_count = edit_count + 1, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `);
     stmt.run(
       storylineId,
       title,
       date,
-      content || "",
+      sanitizeHtml(content || ""),
       JSON.stringify(images || []),
       videoUrl || "",
       sortOrder || 0,
       status || "draft",
+      publishAt || null,
+      unpublishAt || null,
       id,
     );
 
@@ -495,11 +574,124 @@ router.put("/chapters/:id", (req, res) => {
     );
     figures.forEach((figId) => insertFigStmt.run(id, figId));
 
+    createChapterVersion(id, editorNote);
+
     db.exec("COMMIT");
 
     jsonResponse(res, { message: "更新成功" });
   } catch (err) {
     db.exec("ROLLBACK");
+    errorResponse(res, err.message);
+  }
+});
+
+router.patch("/chapters/:id/schedule", (req, res) => {
+  try {
+    const { id } = req.params;
+    const { publishAt, unpublishAt } = req.body;
+
+    const chapter = db.prepare("SELECT id FROM chapters WHERE id = ?").get(id);
+    if (!chapter) {
+      return errorResponse(res, "章节不存在", 404);
+    }
+
+    db.prepare(
+      "UPDATE chapters SET publish_at = ?, unpublish_at = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    ).run(publishAt || null, unpublishAt || null, id);
+
+    jsonResponse(res, {
+      message: "定时设置已保存",
+      publishAt: publishAt || null,
+      unpublishAt: unpublishAt || null,
+    });
+  } catch (err) {
+    errorResponse(res, err.message);
+  }
+});
+
+router.get("/chapters/:id/versions", (req, res) => {
+  try {
+    const { id } = req.params;
+    const rows = db
+      .prepare(
+        `
+      SELECT id, chapter_id, version_no, title, editor_note, created_by, created_at
+      FROM chapter_versions WHERE chapter_id = ? ORDER BY version_no DESC
+    `,
+      )
+      .all(id);
+    jsonResponse(res, rows);
+  } catch (err) {
+    errorResponse(res, err.message);
+  }
+});
+
+router.get("/chapters/:id/versions/:versionId", (req, res) => {
+  try {
+    const { id, versionId } = req.params;
+    const row = db
+      .prepare("SELECT * FROM chapter_versions WHERE id = ? AND chapter_id = ?")
+      .get(versionId, id);
+    if (!row) {
+      return errorResponse(res, "版本不存在", 404);
+    }
+    jsonResponse(res, {
+      ...row,
+      images: parseJsonField(row.images),
+      artifacts: parseJsonField(row.artifacts),
+      figures: parseJsonField(row.figures),
+    });
+  } catch (err) {
+    errorResponse(res, err.message);
+  }
+});
+
+router.post("/chapters/:id/versions/:versionId/rollback", (req, res) => {
+  try {
+    const { id, versionId } = req.params;
+    const v = db
+      .prepare("SELECT * FROM chapter_versions WHERE id = ? AND chapter_id = ?")
+      .get(versionId, id);
+    if (!v) {
+      return errorResponse(res, "版本不存在", 404);
+    }
+
+    db.exec("BEGIN TRANSACTION");
+    db.prepare(
+      `UPDATE chapters SET title = ?, content = ?, images = ?, video_url = ?, updated_at = CURRENT_TIMESTAMP, edit_count = edit_count + 1 WHERE id = ?`,
+    ).run(v.title, v.content, v.images, v.video_url, id);
+
+    db.prepare("DELETE FROM chapter_artifacts WHERE chapter_id = ?").run(id);
+    db.prepare("DELETE FROM chapter_figures WHERE chapter_id = ?").run(id);
+    const arts = parseJsonField(v.artifacts);
+    const figs = parseJsonField(v.figures);
+    const insArt = db.prepare(
+      "INSERT OR IGNORE INTO chapter_artifacts (chapter_id, artifact_id) VALUES (?, ?)",
+    );
+    arts.forEach((a) => insArt.run(id, a));
+    const insFig = db.prepare(
+      "INSERT OR IGNORE INTO chapter_figures (chapter_id, figure_id) VALUES (?, ?)",
+    );
+    figs.forEach((f) => insFig.run(id, f));
+
+    createChapterVersion(id, `回退到版本 v${v.version_no}`);
+    db.exec("COMMIT");
+
+    jsonResponse(res, { message: "已回退到该版本" });
+  } catch (err) {
+    db.exec("ROLLBACK");
+    errorResponse(res, err.message);
+  }
+});
+
+router.delete("/chapters/:id/versions/:versionId", (req, res) => {
+  try {
+    const { id, versionId } = req.params;
+    db.prepare(
+      "DELETE FROM chapter_versions WHERE id = ? AND chapter_id = ?",
+    ).run(versionId, id);
+    jsonResponse(res, { message: "版本已删除" });
+  } catch (err) {
     errorResponse(res, err.message);
   }
 });
@@ -545,7 +737,7 @@ router.delete("/chapters/:id", (req, res) => {
 
 router.get("/comments", (req, res) => {
   try {
-    const { status, chapterId, page = 1, pageSize = 20 } = req.query;
+    const { status, chapterId, flagged, page = 1, pageSize = 20 } = req.query;
     const offset = (page - 1) * pageSize;
 
     let whereClause = "WHERE 1=1";
@@ -559,6 +751,10 @@ router.get("/comments", (req, res) => {
     if (chapterId) {
       whereClause += " AND c.chapter_id = ?";
       params.push(chapterId);
+    }
+
+    if (flagged === "1" || flagged === 1) {
+      whereClause += " AND c.flagged = 1";
     }
 
     const total = db
@@ -582,11 +778,39 @@ router.get("/comments", (req, res) => {
       )
       .all(...params, parseInt(pageSize), offset);
 
+    const list = rows.map((r) => ({
+      ...r,
+      sensitive_hits: parseJsonField(r.sensitive_hits),
+    }));
+
     jsonResponse(res, {
-      list: rows,
+      list,
       total,
       page: parseInt(page),
       pageSize: parseInt(pageSize),
+    });
+  } catch (err) {
+    errorResponse(res, err.message);
+  }
+});
+
+router.post("/comments/batch", (req, res) => {
+  try {
+    const { ids = [], action } = req.body;
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return errorResponse(res, "请选择需要处理的留言", 400);
+    }
+    if (!["approve", "reject"].includes(action)) {
+      return errorResponse(res, "无效的操作类型", 400);
+    }
+    const status = action === "approve" ? "approved" : "rejected";
+    const placeholders = ids.map(() => "?").join(",");
+    const info = db
+      .prepare(`UPDATE comments SET status = ? WHERE id IN (${placeholders})`)
+      .run(status, ...ids);
+    jsonResponse(res, {
+      message: `已${action === "approve" ? "通过" : "拒绝"} ${info.changes} 条留言`,
+      count: info.changes,
     });
   } catch (err) {
     errorResponse(res, err.message);
@@ -925,6 +1149,81 @@ router.delete("/figure-relations/:id", (req, res) => {
     const { id } = req.params;
     db.prepare("DELETE FROM figure_relations WHERE id = ?").run(id);
     jsonResponse(res, { message: "删除成功" });
+  } catch (err) {
+    errorResponse(res, err.message);
+  }
+});
+
+// ============ 敏感词库管理 ============
+
+router.get("/sensitive-words", (req, res) => {
+  try {
+    const rows = db
+      .prepare(
+        "SELECT * FROM sensitive_words ORDER BY category ASC, created_at DESC",
+      )
+      .all();
+    jsonResponse(res, rows);
+  } catch (err) {
+    errorResponse(res, err.message);
+  }
+});
+
+router.post("/sensitive-words", (req, res) => {
+  try {
+    const { word, category } = req.body;
+    if (!word || !word.trim()) {
+      return errorResponse(res, "敏感词不能为空", 400);
+    }
+    const result = db
+      .prepare(
+        "INSERT OR IGNORE INTO sensitive_words (word, category) VALUES (?, ?)",
+      )
+      .run(word.trim(), category || "通用");
+    if (result.changes === 0) {
+      return errorResponse(res, "该敏感词已存在", 400);
+    }
+    jsonResponse(res, { id: result.lastInsertRowid, message: "添加成功" }, 201);
+  } catch (err) {
+    errorResponse(res, err.message);
+  }
+});
+
+router.put("/sensitive-words/:id", (req, res) => {
+  try {
+    const { id } = req.params;
+    const { word, category } = req.body;
+    if (!word || !word.trim()) {
+      return errorResponse(res, "敏感词不能为空", 400);
+    }
+    db.prepare(
+      "UPDATE sensitive_words SET word = ?, category = ? WHERE id = ?",
+    ).run(word.trim(), category || "通用", id);
+    jsonResponse(res, { message: "更新成功" });
+  } catch (err) {
+    errorResponse(res, err.message);
+  }
+});
+
+router.delete("/sensitive-words/:id", (req, res) => {
+  try {
+    const { id } = req.params;
+    db.prepare("DELETE FROM sensitive_words WHERE id = ?").run(id);
+    jsonResponse(res, { message: "删除成功" });
+  } catch (err) {
+    errorResponse(res, err.message);
+  }
+});
+
+// ============ 富文本图片上传 ============
+
+router.post("/upload", upload.single("file"), (req, res) => {
+  try {
+    if (!req.file) {
+      return errorResponse(res, "未接收到文件", 400);
+    }
+    const url = `/api/uploads/${req.file.filename}`;
+    jsonResponse(res, { url, filename: req.file.filename });
   } catch (err) {
     errorResponse(res, err.message);
   }

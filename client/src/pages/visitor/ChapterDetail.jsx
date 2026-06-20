@@ -50,6 +50,7 @@ import {
   isChapterWatched,
   markChapterWatched,
   setLastChapter,
+  isHtmlContent,
 } from "../../utils/helpers.js";
 
 const { Title, Paragraph, Text } = Typography;
@@ -201,6 +202,17 @@ function ChapterDetail() {
     } catch (err) {
       message.error(err.message);
     }
+  };
+
+  const handleContentClick = (e) => {
+    const link = e.target.closest && e.target.closest(".rich-link");
+    if (!link) return;
+    e.preventDefault();
+    const type = link.getAttribute("data-type");
+    const id = link.getAttribute("data-id");
+    if (!id) return;
+    if (type === "artifact") navigate(`/artifact/${id}`);
+    else if (type === "figure") navigate(`/figure/${id}`);
   };
 
   if (loading) {
@@ -379,16 +391,29 @@ function ChapterDetail() {
               style={{ borderRadius: 12, border: "none", marginBottom: 24 }}
               bodyStyle={{ padding: 32 }}
             >
-              <Paragraph
-                style={{
-                  fontSize: 16,
-                  lineHeight: 2.2,
-                  textIndent: "2em",
-                  color: "#333",
-                }}
-              >
-                {chapter.content}
-              </Paragraph>
+              {isHtmlContent(chapter.content) ? (
+                <div
+                  className="rich-content"
+                  onClick={handleContentClick}
+                  dangerouslySetInnerHTML={{ __html: chapter.content }}
+                  style={{
+                    fontSize: 16,
+                    lineHeight: 2.2,
+                    color: "#333",
+                  }}
+                />
+              ) : (
+                <Paragraph
+                  style={{
+                    fontSize: 16,
+                    lineHeight: 2.2,
+                    textIndent: "2em",
+                    color: "#333",
+                  }}
+                >
+                  {chapter.content}
+                </Paragraph>
+              )}
             </Card>
 
             <Space
@@ -895,6 +920,20 @@ function ChapterDetail() {
         @keyframes float {
           0%, 100% { transform: translateY(0); }
           50% { transform: translateY(-8px); }
+        }
+        .rich-content img { max-width: 100%; border-radius: 8px; margin: 8px 0; }
+        .rich-content h2 { font-size: 22px; margin: 16px 0 8px; }
+        .rich-content h3 { font-size: 18px; margin: 12px 0 6px; }
+        .rich-content blockquote {
+          border-left: 4px solid #c41e3a;
+          padding-left: 12px;
+          color: #666;
+          margin: 8px 0;
+        }
+        .rich-content .rich-link {
+          color: #c41e3a;
+          text-decoration: underline;
+          cursor: pointer;
         }
       `}</style>
     </div>

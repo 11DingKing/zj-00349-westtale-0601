@@ -1,8 +1,11 @@
 import express from "express";
 import cors from "cors";
 import path from "path";
+import fs from "fs";
 import { fileURLToPath } from "url";
 import { getDb } from "./db/index.js";
+import { runMigrationsV2 } from "./scripts/migrate-v2.js";
+import { runScheduledTasks } from "./utils/helpers.js";
 
 import publicRoutes from "./routes/public.js";
 import contentRoutes from "./routes/content.js";
@@ -21,6 +24,13 @@ app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 getDb();
+runMigrationsV2();
+
+const uploadsDir = path.join(__dirname, "../data/uploads");
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+app.use("/api/uploads", express.static(uploadsDir));
 
 app.use("/api", publicRoutes);
 app.use("/api", contentRoutes);
@@ -57,9 +67,27 @@ app.use((err, req, res, next) => {
   });
 });
 
+runScheduledTasks();
+const schedulerTimer = setInterval(() => {
+  try {
+    runScheduledTasks();
+  } catch (e) {
+    console.error("[定时任务] 执行失败:", e.message);
+  }
+}, 60 * 1000);
+
 app.listen(PORT, () => {
   console.log(`\n🚀 西路军历史数字展陈后端服务已启动`);
   console.log(`📍 服务地址: http://localhost:${PORT}`);
   console.log(`📡 API 前缀: http://localhost:${PORT}/api`);
   console.log(`🔧 后台管理: http://localhost:${PORT}/admin\n`);
+});
+
+process.on("SIGINT", () => {
+  clearInterval(schedulerTimer);
+  process.exit(0);
+});
+process.on("SIGTERM", () => {
+  clearInterval(schedulerTimer);
+  process.exit(0);
 });
